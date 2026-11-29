@@ -195,12 +195,17 @@ function Welcome({ onConfig }: { onConfig: (c: AppConfig) => void }) {
 function SignIn({ sb, onReset }: { sb: SupabaseClient; onReset: () => void }) {
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
-  const [mode, setMode] = useState<'in' | 'up'>('in')
+  const [mode, setMode] = useState<'in' | 'up' | 'forgot'>('in')
   const [msg, setMsg] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   async function go() {
     setBusy(true)
     setMsg(null)
+    if (mode === 'forgot') {
+      const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin + location.pathname })
+      setBusy(false)
+      return setMsg(error ? error.message : 'Done. Check your email (and the spam folder) for a link from Supabase, then open it on this device.')
+    }
     const r = mode === 'in' ? await sb.auth.signInWithPassword({ email, password: pw }) : await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: location.origin + location.pathname } })
     setBusy(false)
     if (r.error) return setMsg(r.error.message)
@@ -210,8 +215,8 @@ function SignIn({ sb, onReset }: { sb: SupabaseClient; onReset: () => void }) {
     <Centered>
       <div className="text-center">
         <Logo className="mx-auto h-14 w-14" />
-        <h1 className="mt-5 text-2xl font-semibold">{mode === 'in' ? 'Sign in' : 'Create your account'}</h1>
-        <p className="mt-1 text-sm text-muted">{mode === 'in' ? 'Same email on your phone and laptop.' : 'Only you will use this. Your data stays in your own database.'}</p>
+        <h1 className="mt-5 text-2xl font-semibold">{mode === 'in' ? 'Sign in' : mode === 'forgot' ? 'Forgot password' : 'Create your account'}</h1>
+        <p className="mt-1 text-sm text-muted">{mode === 'in' ? 'Same email on your phone and laptop.' : mode === 'forgot' ? 'We’ll email you a link to set a new password.' : 'Only you will use this. Your data stays in your own database.'}</p>
       </div>
       <form
         className="mt-8 space-y-4"
@@ -223,17 +228,24 @@ function SignIn({ sb, onReset }: { sb: SupabaseClient; onReset: () => void }) {
         <Field label="Email">
           <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
         </Field>
-        <Field label="Password">
-          <Input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} minLength={8} />
-        </Field>
+        {mode !== 'forgot' && (
+          <Field label="Password">
+            <Input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} minLength={8} />
+          </Field>
+        )}
+        {mode === 'in' && (
+          <button type="button" className="-mt-2 text-sm text-kiwi hover:underline" onClick={() => { setMode('forgot'); setMsg(null) }}>
+            Forgot password?
+          </button>
+        )}
         {msg && <div className="text-sm text-warn">{msg}</div>}
-        <Button className="w-full" disabled={busy || !email || pw.length < 6}>
-          {mode === 'in' ? 'Sign in' : 'Create account'}
+        <Button className="w-full" disabled={busy || !email || (mode !== 'forgot' && pw.length < 6)}>
+          {mode === 'in' ? 'Sign in' : mode === 'forgot' ? 'Email me a reset link' : 'Create account'}
         </Button>
       </form>
       <div className="mt-4 flex flex-col items-center gap-1">
-        <Button variant="ghost" onClick={() => setMode(mode === 'in' ? 'up' : 'in')}>
-          {mode === 'in' ? 'First time? Create account' : 'Have an account? Sign in'}
+        <Button variant="ghost" onClick={() => { setMode(mode === 'in' ? 'up' : 'in'); setMsg(null) }}>
+          {mode === 'in' ? 'First time? Create account' : 'Back to sign in'}
         </Button>
         <button className="text-xs text-faint hover:text-muted" onClick={onReset}>
           Use a different database
@@ -243,16 +255,67 @@ function SignIn({ sb, onReset }: { sb: SupabaseClient; onReset: () => void }) {
   )
 }
 
+// A password-reset email link lands here with "type=recovery" in the address; note it before Supabase tidies the URL.
+const RECOVERY_LINK = typeof location !== 'undefined' && /type=recovery/.test(location.hash + location.search)
+
+function NewPassword({ sb, onDone }: { sb: SupabaseClient; onDone: () => void }) {
+  const [pw, setPw] = useState('')
+  const [pw2, setPw2] = useState('')
+  const [msg, setMsg] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  async function go() {
+    if (pw !== pw2) return setMsg('The two passwords don’t match.')
+    setBusy(true)
+    setMsg(null)
+    const { error } = await sb.auth.updateUser({ password: pw })
+    setBusy(false)
+    if (error) return setMsg(error.message)
+    onDone()
+  }
+  return (
+    <Centered>
+      <div className="text-center">
+        <Logo className="mx-auto h-14 w-14" />
+        <h1 className="mt-5 text-2xl font-semibold">Set a new password</h1>
+        <p className="mt-1 text-sm text-muted">Use it to sign in on your phone and laptop. At least 8 characters.</p>
+      </div>
+      <form
+        className="mt-8 space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          go()
+        }}
+      >
+        <Field label="New password">
+          <Input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" minLength={8} />
+        </Field>
+        <Field label="Type it again">
+          <Input type="password" value={pw2} onChange={(e) => setPw2(e.target.value)} autoComplete="new-password" minLength={8} />
+        </Field>
+        {msg && <div className="text-sm text-warn">{msg}</div>}
+        <Button className="w-full" disabled={busy || pw.length < 8 || !pw2}>
+          Save password
+        </Button>
+      </form>
+    </Centered>
+  )
+}
+
 function SupabaseGate({ cfg, onReset }: { cfg: Extract<AppConfig, { mode: 'supabase' }>; onReset: () => void }) {
   const sb = useMemo(() => makeSupabase(cfg.url, cfg.key), [cfg.url, cfg.key])
   const [session, setSession] = useState<Session | null | undefined>(undefined)
+  const [recovery, setRecovery] = useState(RECOVERY_LINK)
   useEffect(() => {
     sb.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data } = sb.auth.onAuthStateChange((_e, s) => setSession(s))
+    const { data } = sb.auth.onAuthStateChange((e, s) => {
+      if (e === 'PASSWORD_RECOVERY') setRecovery(true)
+      setSession(s)
+    })
     return () => data.subscription.unsubscribe()
   }, [sb])
   const backend = useMemo(() => (session ? new SupabaseBackend(sb, cfg.url, cfg.key) : null), [session?.user.id, sb]) // eslint-disable-line react-hooks/exhaustive-deps
   if (session === undefined) return <Loading />
+  if (recovery && session) return <NewPassword sb={sb} onDone={() => setRecovery(false)} />
   if (!session || !backend) return <SignIn sb={sb} onReset={onReset} />
   return <App2 backend={backend} />
 }
