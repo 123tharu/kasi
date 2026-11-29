@@ -65,7 +65,7 @@ function Shell() {
             ['/more/accounts', '🏦 Accounts'],
             ['/more/review', '🔍 Review'],
             ['/more/sms', '📲 Auto-tracking'],
-            ['/more/import', '📥 Import past SMS'],
+            ['/more/import', '📥 Check past SMS'],
           ].map(([to, l]) => (
             <NavLink key={to} to={to} className={({ isActive }) => cx('block rounded-full px-4 py-2 transition', isActive ? 'text-ink' : 'text-muted hover:text-ink')}>
               {l}
