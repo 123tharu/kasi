@@ -192,6 +192,13 @@ function Welcome({ onConfig }: { onConfig: (c: AppConfig) => void }) {
   )
 }
 
+/** Turns a raw network error into something a person can act on. */
+function friendly(m: string) {
+  return /failed to fetch|load failed|networkerror|network request failed/i.test(m)
+    ? 'Can’t reach your Kasi database. Check your internet. If that’s fine, the database is probably paused: open supabase.com → project Kasi → Restore project.'
+    : m
+}
+
 function SignIn({ sb, onReset }: { sb: SupabaseClient; onReset: () => void }) {
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
@@ -204,11 +211,11 @@ function SignIn({ sb, onReset }: { sb: SupabaseClient; onReset: () => void }) {
     if (mode === 'forgot') {
       const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin + location.pathname })
       setBusy(false)
-      return setMsg(error ? error.message : 'Done. Check your email (and the spam folder) for a link from Supabase, then open it on this device.')
+      return setMsg(error ? friendly(error.message) : 'Done. Check your email (and the spam folder) for a link from Supabase, then open it on this device.')
     }
     const r = mode === 'in' ? await sb.auth.signInWithPassword({ email, password: pw }) : await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: location.origin + location.pathname } })
     setBusy(false)
-    if (r.error) return setMsg(r.error.message)
+    if (r.error) return setMsg(friendly(r.error.message))
     if (mode === 'up' && !r.data.session) setMsg('Check your email to confirm, then sign in here.')
   }
   return (
