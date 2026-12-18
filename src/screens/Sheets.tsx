@@ -2,22 +2,23 @@ import { Check, Copy, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import { useStore } from '../data/store'
 import { sheetsScript } from '../lib/sheetsScript'
+import updateSql from '../../supabase/sheets-backup.sql?raw'
 import { BackLink, Step } from './More'
 import { Button, Card, PageTitle } from '../ui/ui'
 
 export function SheetsBackup() {
   const { db, backend } = useStore()
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState<string | null>(null)
   const token = db.settings?.export_token
   const base = backend.ingestUrl?.replace(/\/rest\/v1\/rpc\/ingest_sms$/, '')
   const script = token && base && backend.anonKey ? sheetsScript(base, backend.anonKey, token) : null
 
-  async function copy() {
-    if (!script) return
+  async function copy(what: string, text: string | null) {
+    if (!text) return
     try {
-      await navigator.clipboard.writeText(script)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+      await navigator.clipboard.writeText(text)
+      setCopied(what)
+      setTimeout(() => setCopied(null), 2000)
     } catch {
       /* clipboard blocked: the text is shown below to copy by hand */
     }
@@ -31,7 +32,28 @@ export function SheetsBackup() {
       {backend.kind !== 'supabase' ? (
         <Card className="p-5 text-sm text-muted">Available once Kasi is connected to your database.</Card>
       ) : !script ? (
-        <Card className="p-5 text-sm text-muted">Your database needs a small update first (supabase/sheets-backup.sql). Ask Claude to run it, then reopen this page.</Card>
+        <Card className="p-5">
+          <p className="mb-5 text-sm text-muted">First, a one-time update to your Kasi database. Do it on your laptop.</p>
+          <Step n={1} title="Copy the update">
+            <Button variant="soft" onClick={() => copy('sql', updateSql)}>
+              {copied === 'sql' ? <Check size={16} /> : <Copy size={16} />} {copied === 'sql' ? 'Copied' : 'Copy database update'}
+            </Button>
+          </Step>
+          <Step n={2} title="Run it in Supabase">
+            <p>
+              Open{' '}
+              <a href="https://supabase.com/dashboard/projects" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-kiwi hover:underline">
+                supabase.com <ExternalLink size={13} />
+              </a>{' '}
+              → project <b className="text-ink">Kasi</b> → <b className="text-ink">SQL Editor</b> (left side) → <b className="text-ink">+ New query</b>. Paste, then press <b className="text-ink">Run</b>. It should say “Success. No rows returned”.
+            </p>
+          </Step>
+          <Step n={3} title="Come back here">
+            <Button variant="soft" onClick={() => location.reload()}>
+              Reload Kasi
+            </Button>
+          </Step>
+        </Card>
       ) : (
         <Card className="p-5">
           <p className="mb-5 text-sm text-muted">Do this once, on your laptop (Apps Script doesn't work well on a phone).</p>
@@ -48,8 +70,8 @@ export function SheetsBackup() {
             <p>
               In the sheet, open <b className="text-ink">Extensions → Apps Script</b>. Delete what's there, paste the script, and press <b className="text-ink">Save</b> (💾).
             </p>
-            <Button variant="soft" className="mt-1" onClick={copy}>
-              {copied ? <Check size={16} /> : <Copy size={16} />} {copied ? 'Copied' : 'Copy script'}
+            <Button variant="soft" className="mt-1" onClick={() => copy('script', script)}>
+              {copied === 'script' ? <Check size={16} /> : <Copy size={16} />} {copied === 'script' ? 'Copied' : 'Copy script'}
             </Button>
           </Step>
           <Step n={3} title="Run it once">
