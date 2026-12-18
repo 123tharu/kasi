@@ -27,7 +27,7 @@ export function SheetsBackup() {
   return (
     <div>
       <BackLink />
-      <PageTitle title="Google Sheets backup" sub="A copy of every SMS and transaction in your own Google Drive, refreshed every hour." />
+      <PageTitle title="Google Sheets backup" sub="A copy of every SMS and transaction in your own Google Drive, one tab per year, refreshed every hour." />
 
       {backend.kind !== 'supabase' ? (
         <Card className="p-5 text-sm text-muted">Available once Kasi is connected to your database.</Card>
@@ -78,7 +78,7 @@ export function SheetsBackup() {
             <p>
               At the top, choose <b className="text-ink">setup</b> in the function list and press <b className="text-ink">Run</b>. Google asks you to allow it: pick your account → <b className="text-ink">Advanced</b> → <b className="text-ink">Go to project (unsafe)</b> → <b className="text-ink">Allow</b>. That warning shows because you wrote the script yourself, not Google.
             </p>
-            <p>The tabs SMS, Transactions and About appear in the sheet. From now on it refreshes every hour, even when Kasi is closed.</p>
+            <p>Tabs appear for each year, like <b className="text-ink">SMS 2026</b> and <b className="text-ink">Transactions 2026</b>, with everything Kasi has captured. From 1 January, 2027 gets its own tabs. It refreshes every hour, even when Kasi is closed.</p>
           </Step>
           <details className="mt-1 text-sm">
             <summary className="cursor-pointer text-muted hover:text-ink">Show the script</summary>
