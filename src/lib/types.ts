@@ -12,6 +12,8 @@ export interface Settings {
   ingest_token: string
   /** Extra % the bank adds on foreign-currency card payments */
   fx_markup?: number | null
+  /** Read-only token for the Google Sheets backup script (added by supabase/sheets-backup.sql) */
+  export_token?: string | null
 }
 
 export interface Account {

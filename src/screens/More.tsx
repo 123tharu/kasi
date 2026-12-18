@@ -49,6 +49,7 @@ export function More() {
       <Card className="mt-4 p-2">
         <Row to="/more/sms" icon="📲" title="Auto-tracking setup" sub="Forward bank SMS from your phone" />
         <Row to="/more/import" icon="📥" title="Check past SMS" sub="Find and add payments Kasi missed" />
+        <Row to="/more/sheets" icon="📊" title="Google Sheets backup" sub="Copy SMS and transactions to your Drive" />
         <Row to="/more/settings" icon="⚙️" title="Settings" sub="Payday, connect devices, export" />
       </Card>
     </div>
@@ -85,7 +86,7 @@ function CopyField({ label, value, secret }: { label: string; value: string; sec
   )
 }
 
-function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+export function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
     <div className="flex gap-4">
       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-kiwi-deep text-sm font-bold text-kiwi">{n}</div>
